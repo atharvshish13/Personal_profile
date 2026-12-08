@@ -435,13 +435,6 @@ export default function PortfolioExperience() {
       { opacity: getComputedStyle(stage.querySelector<HTMLElement>('.scroll-hint') as HTMLElement).opacity },
       { opacity: 0 },
     ], { duration: 180 });
-    if (heroArt) {
-      const style = getComputedStyle(heroArt);
-      playAnimation('hero-art', heroArt, [
-        { opacity: style.opacity, transform: style.transform, filter: style.filter },
-        { opacity: 0, transform: 'translateY(-40px)', filter: 'blur(0px)' },
-      ], { duration: 380, easing: EXIT_EASING });
-    }
     if (gradient) {
       playAnimation('stage-gradient', gradient, [
         { opacity: getComputedStyle(gradient).opacity },
@@ -454,7 +447,6 @@ export default function PortfolioExperience() {
       modeRef.current = 'case';
       setMode('case');
       positionFrame('case');
-      if (heroArt) heroArt.style.visibility = 'hidden';
       if (transitionVideo) {
         transitionVideo.pause();
         transitionVideo.style.opacity = '0';
@@ -466,6 +458,7 @@ export default function PortfolioExperience() {
       ], { duration: reduced ? 0 : 500, easing: CAMERA_EASING });
       await waitForAnimation(photoAnimation);
       if (transitionId !== transitionIdRef.current) return;
+      if (heroArt) heroArt.style.visibility = 'hidden';
       animateCaseArrival();
       releaseBusy(reduced ? 0 : 700);
     };
@@ -488,6 +481,8 @@ export default function PortfolioExperience() {
     transitionVideo.style.opacity = '1';
     await nextFrame();
     await nextFrame();
+    await delay(140);
+    if (transitionId !== transitionIdRef.current) return;
     if (heroArt) heroArt.style.visibility = 'hidden';
     try {
       await transitionVideo.play();
@@ -506,10 +501,12 @@ export default function PortfolioExperience() {
     ]);
     if (transitionId !== transitionIdRef.current) return;
     transitionVideo.pause();
-    transitionVideo.style.opacity = '0';
+    const photoStyle = casePhoto ? getComputedStyle(casePhoto) : null;
     const photoAnimation = playAnimation('case-photo-state', casePhoto, [
+      { opacity: photoStyle?.opacity ?? '0', filter: photoStyle?.filter ?? 'blur(0px)' },
       { opacity: 1, filter: 'blur(0px)' },
-    ], { duration: 0 });
+    ], { duration: 160, easing: CAMERA_EASING });
+    transitionVideo.style.opacity = '0';
     await waitForAnimation(photoAnimation);
     if (transitionId !== transitionIdRef.current) return;
     animateCaseArrival();

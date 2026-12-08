@@ -346,6 +346,7 @@ section { padding: 100px 0; position: relative; }
   height: 810px;
   opacity: 0;
   object-fit: cover;
+  transition: opacity 140ms linear;
   clip-path: inset(0 0 calc(100% - 719.5px) 0);
 }
 
