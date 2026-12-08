@@ -1017,6 +1017,32 @@ section { padding: 100px 0; position: relative; }
 .hint-line { position: relative; width: 1.5px; height: 22px; overflow: hidden; background: rgba(255, 255, 255, .35); }
 .hint-line i { position: absolute; top: 0; left: 0; width: 100%; height: 40%; background: currentColor; }
 
+.motion-opt-in {
+  position: absolute;
+  z-index: 20;
+  bottom: 58px;
+  left: 50%;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, .55);
+  border-radius: 999px;
+  background: rgba(38, 12, 17, .72);
+  color: #fff;
+  font: 600 10px 'Inter Tight', sans-serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.motion-opt-in:hover { background: rgba(38, 12, 17, .9); border-color: #fff; }
+.motion-opt-in:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.portfolio-stage.is-busy .motion-opt-in { visibility: hidden; pointer-events: none; }
+
 .case-ui { position: absolute; inset: 0; visibility: hidden; opacity: 0; pointer-events: none; }
 .portfolio-stage.is-case .case-ui { visibility: visible; pointer-events: none; }
 
@@ -1259,6 +1285,7 @@ section { padding: 100px 0; position: relative; }
   .nav-contacts::after { display: none; }
   .center-logo { display: none; }
   .scroll-hint { bottom: 18px; font-size: 11px; }
+  .motion-opt-in { bottom: 54px; }
 
   .mobile-wordmark {
     position: fixed;

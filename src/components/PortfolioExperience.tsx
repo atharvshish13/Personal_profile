@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { certificates } from './Certificates';
 import { projects } from './Projects';
@@ -88,6 +88,24 @@ function delay(milliseconds: number) {
   return new Promise<void>(resolve => window.setTimeout(resolve, milliseconds));
 }
 
+function shouldReduceMotion(prefersReducedMotion: boolean, motionOverride: boolean) {
+  return prefersReducedMotion && !motionOverride;
+}
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  preference.addEventListener('change', onChange);
+  return () => preference.removeEventListener('change', onChange);
+}
+
+function getReducedMotionSnapshot() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function getServerReducedMotionSnapshot() {
+  return false;
+}
+
 function waitForTransitionPlayback(video: HTMLVideoElement) {
   return new Promise<void>(resolve => {
     let frame = 0;
@@ -150,6 +168,7 @@ export default function PortfolioExperience() {
   const releaseTimerRef = useRef<number | null>(null);
   const transitionIdRef = useRef(0);
   const reducedMotionRef = useRef(false);
+  const motionOverrideRef = useRef(false);
   const transitionReadyRef = useRef(false);
   const transitionBlobUrlRef = useRef<string | null>(null);
   const animationsRef = useRef(new Map<string, Animation>());
@@ -157,6 +176,11 @@ export default function PortfolioExperience() {
   const [mode, setMode] = useState<Mode>('hero');
   const [activeIndex, setActiveIndex] = useState(0);
   const [isReady, setIsReady] = useState(false);
+  const prefersReducedMotion = useSyncExternalStore(
+    subscribeToReducedMotion,
+    getReducedMotionSnapshot,
+    getServerReducedMotionSnapshot,
+  );
   const [isScreenVisible, setIsScreenVisible] = useState(false);
   const [infoTab, setInfoTab] = useState<PortfolioInfoTab | null>(null);
   const isInfoOpen = infoTab !== null;
@@ -206,7 +230,7 @@ export default function PortfolioExperience() {
       return null;
     }
 
-    if (reducedMotionRef.current) {
+    if (shouldReduceMotion(reducedMotionRef.current, motionOverrideRef.current)) {
       applyFinalFrame(element, keyframes[keyframes.length - 1]);
       previous?.cancel();
       animationsRef.current.delete(key);
@@ -287,7 +311,7 @@ export default function PortfolioExperience() {
       '--ms': `${masks.ms}px`,
     };
 
-    if (duration === 0 || reducedMotionRef.current) {
+    if (duration === 0 || shouldReduceMotion(reducedMotionRef.current, motionOverrideRef.current)) {
       animationsRef.current.get('frame')?.cancel();
       animationsRef.current.delete('frame');
       applyFinalFrame(frame, target);
@@ -317,6 +341,7 @@ export default function PortfolioExperience() {
   const releaseBusy = useCallback((delay: number) => {
     if (releaseTimerRef.current !== null) window.clearTimeout(releaseTimerRef.current);
     releaseTimerRef.current = window.setTimeout(() => {
+      motionOverrideRef.current = false;
       busyRef.current = false;
       stageRef.current?.classList.remove('is-busy');
       positionFrame(modeRef.current);
@@ -418,14 +443,15 @@ export default function PortfolioExperience() {
     animateDescription('description-in', 250, 'in');
   }, [animateDescription, animateTicketIn, playAnimation, positionLaptop]);
 
-  const enterPortfolio = useCallback(async () => {
+  const enterPortfolio = useCallback(async (allowMotion = false) => {
     const stage = stageRef.current;
     if (busyRef.current || modeRef.current === 'case' || !stage?.classList.contains('is-ready')) return;
     resetHeroParallax();
     busyRef.current = true;
     stage.classList.add('is-busy');
     const transitionId = ++transitionIdRef.current;
-    const reduced = reducedMotionRef.current;
+    motionOverrideRef.current = allowMotion;
+    const reduced = shouldReduceMotion(reducedMotionRef.current, motionOverrideRef.current);
     const heroArt = heroArtRef.current;
     const gradient = stage.querySelector<HTMLElement>('.stage-gradient');
     const transitionVideo = transitionVideoRef.current;
@@ -519,7 +545,7 @@ export default function PortfolioExperience() {
     busyRef.current = true;
     stage.classList.add('is-busy');
     const transitionId = ++transitionIdRef.current;
-    const reduced = reducedMotionRef.current;
+    const reduced = shouldReduceMotion(reducedMotionRef.current, motionOverrideRef.current);
     resetHeroParallax();
     const screen = stage.querySelector<HTMLElement>('.laptop-display');
     const ticket = stage.querySelector<HTMLElement>('.case-ticket');
@@ -630,7 +656,7 @@ export default function PortfolioExperience() {
         { opacity: 0, transform: 'scale(.98)' },
       ], { duration: 350 });
     }
-    await delay(reducedMotionRef.current ? 0 : 380);
+    await delay(shouldReduceMotion(reducedMotionRef.current, motionOverrideRef.current) ? 0 : 380);
     if (transitionId !== transitionIdRef.current || !stage) return;
     stage.querySelectorAll('video').forEach(video => {
       video.pause();
@@ -847,7 +873,7 @@ export default function PortfolioExperience() {
     let pointerY = 0;
     const onPointerMove = (event: PointerEvent) => {
       if (
-        reducedMotionRef.current
+        shouldReduceMotion(reducedMotionRef.current, motionOverrideRef.current)
         || window.innerWidth <= 820
         || modeRef.current !== 'hero'
         || infoOpenRef.current
@@ -943,7 +969,7 @@ export default function PortfolioExperience() {
           />
           <div className="hero-banner-hitareas" aria-label="Hero navigation">
             <button type="button" className="hero-banner-hitarea hero-banner-studio" onClick={returnToStudio} aria-label="My studio" />
-            <button type="button" className="hero-banner-hitarea hero-banner-portfolio" onClick={enterPortfolio} aria-label="Portfolio" />
+            <button type="button" className="hero-banner-hitarea hero-banner-portfolio" onClick={() => enterPortfolio()} aria-label="Portfolio" />
             <button type="button" className="hero-banner-hitarea hero-banner-about" onClick={() => openInfo('About')} aria-label="About me" />
             <button type="button" className="hero-banner-hitarea hero-banner-contacts" onClick={() => openInfo('Contact')} aria-label="Contacts" />
             <button type="button" className="hero-banner-hitarea hero-banner-discuss" onClick={() => openInfo('Contact')} aria-label="Discuss a project" />
@@ -1105,7 +1131,7 @@ export default function PortfolioExperience() {
       <div className="portfolio-ui">
         <nav className="portfolio-nav" aria-label="Portfolio navigation">
           <button className="nav-tag nav-studio" onClick={returnToStudio}>my studio</button>
-          <button className="nav-tag nav-portfolio" onClick={enterPortfolio}>portfolio</button>
+          <button className="nav-tag nav-portfolio" onClick={() => enterPortfolio()}>portfolio</button>
           <button className="nav-tag nav-about" onClick={() => openInfo('About')}>about me</button>
           <button className="nav-tag nav-contacts" onClick={() => openInfo('Contact')}>contacts</button>
           <button className="nav-tag nav-discuss" onClick={() => openInfo('Contact')}>discuss a project</button>
@@ -1126,6 +1152,16 @@ export default function PortfolioExperience() {
           <span className="hint-line"><i /></span>
           <span>scroll into the work</span>
         </div>
+
+        {prefersReducedMotion && mode === 'hero' && (
+          <button
+            type="button"
+            className="motion-opt-in"
+            onClick={() => enterPortfolio(true)}
+          >
+            Play intro animation
+          </button>
+        )}
 
         <div className="case-ui" aria-hidden={mode !== 'case'}>
           <div className="case-ticket" key={activeCase.title}>
