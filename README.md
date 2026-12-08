@@ -43,16 +43,15 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) to view the live website.
 
-## ✉️ Contact Email Setup
+## 🌐 GitHub Pages Deployment
 
-The existing contact API uses Resend and needs server-capable hosting. The current home page links directly to email; the API can be used again if a contact form is added.
+Every push to `main` builds and deploys the static site through the workflow in `.github/workflows/deploy.yml`.
 
-1. Create a Resend API key and verify the domain used for the sender address.
-2. Import `atharvshish13/Personal_profile` into Vercel as a Next.js project.
-3. In the Vercel project settings, add `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `CONTACT_TO_EMAIL` for Production and Preview. Use the values in `.env.example` as a template.
-4. Add `www.atharvshish.in` in Vercel's Domains settings and follow its DNS instructions.
+1. In the repository's **Settings → Pages**, set the source to **GitHub Actions**.
+2. Set `www.atharvshish.in` as the custom domain in the same settings page.
+3. At your domain provider, point the `www` CNAME record to `atharvshish13.github.io`.
 
-Keep the Resend API key private; never use a `NEXT_PUBLIC_` prefix. The form sends the inquiry to `CONTACT_TO_EMAIL` and sends a separate receipt to the visitor. Connect the GitHub repository to Vercel to deploy future pushes automatically.
+GitHub Pages only hosts static files and does not run API routes. The portfolio's contact details link directly to email.
 
 ## 📦 Production Build
 
@@ -60,7 +59,7 @@ Keep the Resend API key private; never use a `NEXT_PUBLIC_` prefix. The form sen
 npm run build
 ```
 
-The build produces a Next.js application; server-capable hosting is required for its API routes.
+The build produces a static site in `out/`, ready for GitHub Pages.
 
 ---
 
